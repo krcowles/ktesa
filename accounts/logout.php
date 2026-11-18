@@ -34,9 +34,7 @@ if (isset($_GET['redo']) && $_GET['redo'] === 'Y' ) { // no $_SESSION['userid'] 
 }
 $admin = false;
 if (isset($_SESSION['userid'])) {  // since session may have expired
-    if ($_SESSION['userid'] === '1' || $_SESSION['userid'] === '2'
-        || $_SESSION['userid'] === '14'
-    ) {
+    if (in_array($_SESSION['userid'], MASTER_IDS)) {
         setcookie(
             'nmh_mstr', '', [
                 'expires'  => time() - 3600,

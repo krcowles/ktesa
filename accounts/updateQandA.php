@@ -24,7 +24,8 @@ $ques_str = filter_input(INPUT_POST, 'questions');
 $answer1  = strToLower(filter_input(INPUT_POST, 'an1'));
 $answer2  = strToLower(filter_input(INPUT_POST, 'an2'));
 $answer3  = strToLower(filter_input(INPUT_POST, 'an3'));
-$userid   = isset($_POST['ix']) ? filter_input(INPUT_POST, 'ix') :
+$userid   = isset($_POST['ix']) ?
+    filter_input(INPUT_POST, 'ix', FILTER_SANITIZE_NUMBER_INT) :
     $_SESSION['userid'];
 
 $cipher1 =  $rsa->encrypt($answer1);

@@ -42,7 +42,7 @@ $startup = "not_member";
 if (isset($_SESSION['userid'])) {
     $member = $_SESSION['userid'];
     $appExists = "INSERT IGNORE INTO `MEMBER_PREFS` (userid, wpt_format) " .
-    "VALUES (?,?)";
+    "VALUES (?,?);";
     $existsQuery = $pdo->prepare($appExists);
     $existsQuery->execute([$member, 'deg']);
     // retrieve the current value of 'app': may be NULL
@@ -169,9 +169,9 @@ require "getFavorites.php";
             </div>
             <div class="modal-body">
                 AllTrails is a great app developed by a great team of designers. Why
-                would anyone (in New Mexico) therefore, choose to use this app instead? While
-                the authors (just two of us) cannot and are not competing with
-                AllTrails, there are a few pluses to using this site:
+                would anyone (in New Mexico) therefore, choose to use this app
+                instead? While the authors (just two of us) cannot and are not
+                competing with AllTrails, there are a few pluses to using this site:
                 <ol id="nmhikes">
                     <li>The site contains multiple New Mexico hikes not
                         listed on AllTrails</li>

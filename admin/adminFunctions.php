@@ -1,4 +1,5 @@
 <?php
+
 /**
  * This module contains the functions required to carry out various
  * admin tasks.
@@ -21,7 +22,8 @@ function verifyAccess($method)
 {
     $msg = "Access denied to this script";
     if ($method === 'ajax') {
-        if (!empty($_SERVER['HTTP_X_REQUESTED_WITH']) 
+        if (
+            !empty($_SERVER['HTTP_X_REQUESTED_WITH']) 
             && strtolower($_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest'
         ) {
             return;
@@ -57,10 +59,7 @@ function isAdmin()
 {
     $admin = false;
     if (isset($_SESSION['userid'])) {
-        if ($_SESSION['userid'] == '1'
-            || $_SESSION['userid'] == '2'
-            || $_SESSION['userid'] == '14'
-        ) {
+        if (in_array($_SESSION['userid'], MASTER_IDS)) {
             $admin =  true;
         }
     }

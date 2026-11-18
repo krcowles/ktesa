@@ -63,10 +63,13 @@ if ($submitter == 'create') {
     $code      = filter_input(INPUT_POST, 'code');
     $user_pass = filter_input(INPUT_POST, 'password');
     $password  = password_hash($user_pass, PASSWORD_DEFAULT);
-    $user      = filter_input(INPUT_POST, 'user'); // 'ix' field = uid
+    $user
+        = filter_input(INPUT_POST, 'user', FILTER_SANITIZE_NUMBER_INT);
 
-    $getUserReq = "SELECT * FROM `USERS` WHERE `userid`='{$user}';";
-    $prereg = $pdo->query($getUserReq)->fetch(PDO::FETCH_ASSOC);
+    $getUserReq = "SELECT * FROM `USERS` WHERE `userid`=?;";
+    $userReq = $pdo->prepare($getUserReq);
+    $userReq->execute([$user]);
+    $prereg = $userReq->fetch(PDO::FETCH_ASSOC);
     if (password_verify($code, $prereg['passwd'])) { 
         $_SESSION['username'] = $prereg['username'];
         $_SESSION['userid']   = $user;

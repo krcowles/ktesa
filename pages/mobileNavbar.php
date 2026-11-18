@@ -17,7 +17,6 @@
  */
 require_once "../accounts/getLogin.php";
 require "../admin/mode_settings.php";
-$logged_in = isset($_SESSION['userid']) ? true : false;
 $policy = urlencode("PrivacyPolicy.pdf");
 ?>
 <p id="appMode" style="display:none"><?=$appMode;?></p>

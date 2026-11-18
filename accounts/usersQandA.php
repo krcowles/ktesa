@@ -16,7 +16,8 @@ require_once "../php/global_boot.php";
 require "../accounts/security_questions.php";
 
 $userid = isset($_POST['ix']) ?
-filter_input(INPUT_POST, 'ix') : $_SESSION['userid'];
+    filter_input(INPUT_POST, 'ix', FILTER_SANITIZE_NUMBER_INT) :
+    $_SESSION['userid'];
 
 chdir('../phpseclib1.0.20');
 require "Crypt/RSA.php";

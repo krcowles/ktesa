@@ -36,7 +36,7 @@
  * @author  Ken Cowles <krcowles29@gmail.com>
  * @license No license to date
  */
-$userid = $_SESSION['userid'] ?? '';
+$userid = $_SESSION['userid'] ?? 0;
 $sort   = isset($act) ? false : true;
 
 // Icons used for table display:

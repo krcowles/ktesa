@@ -8,9 +8,12 @@
  * is being invoked. The ktesaPanel and mobileNavbar call getLogin.php,
  * hence "global_boot.php" is always invoked prior to getLogin.php
  * and thus $pdo is already defined and can be used by this routine.
- * Note: having a separate admin ('master') cookie allows admins
- * to have both an admin account and a user account to verify user
- * functionality.
+ * Notes:
+ *    1. Having a separate admin ('master') cookie allows admins
+ *       to have both an admin account and a user account to verify
+ *       user functionality.
+ *    2. With the advent of PHP8+, MySql fetches of 'int' types now
+ *       return ints instead of strings.
  * PHP Version 8.3.9
  * 
  * @package Ktesa
@@ -25,7 +28,7 @@ $master = isset($_COOKIE['nmh_mstr'])
 $regusr = isset($_COOKIE['nmh_id'])   ? true : false;
 $cookie_state = "NOLOGIN";  // default
 $admin = false;
-$memid = '0';
+$memid = 0;
 
 // Some use cases have 'partial logins':
 if (!isset($_SESSION['username']) || !isset($_SESSION['userid']) 
@@ -84,15 +87,15 @@ if (!isset($_SESSION['username'])) { // No login yet...
         $_SESSION['club_member'] = "Y";
         switch ($_COOKIE['nmh_mstr']) {
         case 'mstr2':
-            $_SESSION['userid'] = '2';
+            $_SESSION['userid'] = 2;
             $_SESSION['username'] = 'kc';
             break;
         case 'mstr':
-            $_SESSION['userid'] = '1';
+            $_SESSION['userid'] = 1;
             $_SESSION['username'] = 'tom';
             break;
         case 'Rockcogar':
-            $_SESSION['userid'] = '14';
+            $_SESSION['userid'] = 14;
             $_SESSION['username'] = 'Rockcogar';
             break;
         }
@@ -101,9 +104,7 @@ if (!isset($_SESSION['username'])) { // No login yet...
     $_SESSION['cookie_state'] = $cookie_state;
 } else {
     // LOGGED IN: (User data is in $_SESSION vars);
-    if ($_SESSION['userid'] == '1'  || $_SESSION['userid'] == '2'
-        || $_SESSION['userid'] == '14'
-    ) {
+    if (in_array($_SESSION['userid'], MASTER_IDS)) {
         $admin = true;
         $cookie_state = "OK";
     } 

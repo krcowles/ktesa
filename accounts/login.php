@@ -15,7 +15,7 @@ require "../php/global_boot.php";
 verifyAccess('ajax');
 define("UX_DAY", 60*60*24); // unix timestamp value for 1 day
 
-$userid = filter_input(INPUT_POST, 'ix');
+$userid = filter_input(INPUT_POST, 'ix', FILTER_SANITIZE_NUMBER_INT);
 
 // Required to properly handle cookie 'secure' argument
 if (file_exists(__DIR__ . '/env.local.php')) {

@@ -9,6 +9,7 @@
  * @author  Ken Cowles <krcowles29@gmail.com>
  * @license No license to date
  */
+
 session_start();
 require "../php/global_boot.php";
 date_default_timezone_set('America/Denver');
@@ -146,7 +147,8 @@ if (isset($_SESSION['alerts'][0])) {
                 <option value="none">Select One:</option>
                 <option value="major">Major Rev</option>
                 <option value="minor">Minor Rev<Ri:viewport></Ri:viewport></option>
-            </select>&nbsp;&nbsp;Short Commit #: <input id="new_commit" type="text"><br />
+            </select>&nbsp;&nbsp;Short Commit #:
+                <input id="new_commit" type="text"><br />
             <span>Delete the following <strong>test site</strong>
             directories (comma-separated list)<br />[NOTE:]
             the <em>install</em> directory is always saved</span>
