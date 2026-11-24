@@ -12,12 +12,6 @@ $issueBorder: #c9d7e8;
 @use "body" as *;
 @use "ktesaNavbar" as *;
 
-@mixin panelNote($top) {
-    text-align: center;
-    margin-top: $top;
-}
-
-
 html {
     height: 100%;
     margin: 0;
@@ -38,6 +32,55 @@ a {
 }
 a:hover {
     color: $brown;
+}
+/* Ratings circles */
+#ratings {
+    position: fixed;
+    top: 200px;
+    left: 140px;
+	height: auto;
+	width: auto;
+	padding: 6px;
+	border: 1px solid $dim-gray;
+    background-color: linen;
+	display: none;
+    padding: 8px;
+}
+@mixin rating($bg: $gray) {
+    display: inline-block;
+	background-color: $bg;
+	height: 14px;
+	width: 14px;
+	border-radius: 50%;
+}
+.green {
+	@include rating($green);
+}
+.blue {
+	@include rating($blue);
+}
+.yellow {
+	@include rating($gold);
+}
+.pink {
+	@include rating($pink);
+}
+.red {
+    @include rating($red);
+}
+@mixin panelNote($top) {
+    text-align: center;
+    margin-top: $top;
+}
+#rating:hover {
+    cursor: pointer;
+}
+.txt_pos {
+    position: relative;
+    top: -2px;
+}
+#hike_rating {
+    display: none;
 }
 /* Side Panel styling, including hikeInfo & refs */
 #sidePanel {

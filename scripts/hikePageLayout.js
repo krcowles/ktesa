@@ -1,4 +1,5 @@
 "use strict";
+/// <reference path='./map.d.ts' />
 /**
  * @fileoverview Size the viewport and place elements in it, then add the rows
  * of photos.
@@ -45,6 +46,12 @@ var $chartEl;
 const pageMargin = 36;
 const maxRowHt = 260;
 const rowWidth = 940;
+// circle test
+const circles = ["green", "blue", "yellow", "pink", "red"];
+const rate = $('#hike_rating').text();
+const rindx = circles.indexOf(rate);
+$('#rating').addClass(circles[rindx]);
+$('#rating').css('display', 'inline-block');
 $(function () {
     // after page load, initialize globals defined above...
     $panel = $('#sidePanel'); // always present on page load
@@ -298,3 +305,10 @@ if ($('.mapfile').length) {
         });
     });
 }
+function showRatings() {
+    $('#ratings').show();
+}
+function hideRatings() {
+    $('#ratings').hide();
+}
+$('#rating').on('mouseenter', showRatings).on('mouseleave', hideRatings);

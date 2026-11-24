@@ -230,6 +230,73 @@ a:hover {
   color: brown;
 }
 
+/* Ratings circles */
+#ratings {
+  position: fixed;
+  top: 200px;
+  left: 140px;
+  height: auto;
+  width: auto;
+  padding: 6px;
+  border: 1px solid dimgray;
+  background-color: linen;
+  display: none;
+  padding: 8px;
+}
+
+.green {
+  display: inline-block;
+  background-color: green;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+}
+
+.blue {
+  display: inline-block;
+  background-color: blue;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+}
+
+.yellow {
+  display: inline-block;
+  background-color: goldenrod;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+}
+
+.pink {
+  display: inline-block;
+  background-color: lightpink;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+}
+
+.red {
+  display: inline-block;
+  background-color: red;
+  height: 14px;
+  width: 14px;
+  border-radius: 50%;
+}
+
+#rating:hover {
+  cursor: pointer;
+}
+
+.txt_pos {
+  position: relative;
+  top: -2px;
+}
+
+#hike_rating {
+  display: none;
+}
+
 /* Side Panel styling, including hikeInfo & refs */
 #sidePanel {
   float: left;

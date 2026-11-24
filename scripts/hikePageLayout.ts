@@ -1,3 +1,4 @@
+/// <reference path='./map.d.ts' />
 interface GPX_ObjectArray {
     [index:number]: GPX_Object;
     length: number;
@@ -12,6 +13,7 @@ interface GPX_File_Object {
     files: string[];
     forEach: (anonymous: any) => string;
 }
+declare var mapdone: JQuery.Deferred<any, any, any>;
 declare var gpx_file_list: GPX_ObjectArray;
 declare var photocnt: number;
 declare var d: string;
@@ -65,6 +67,13 @@ var $chartEl: JQuery<HTMLElement>;
 const pageMargin = 36;
 const maxRowHt   = 260;	
 const rowWidth   = 940;
+// circle test
+const circles = ["green", "blue", "yellow", "pink", "red"];
+const rate = $('#hike_rating').text();
+const rindx = circles.indexOf(rate);
+$('#rating').addClass(circles[rindx]);
+$('#rating').css('display', 'inline-block');
+
 $(function() { 
     // after page load, initialize globals defined above...
     $panel   = $('#sidePanel'); // always present on page load
@@ -314,3 +323,10 @@ if ($('.mapfile').length) {
         });
     });
 }
+function showRatings() {
+    $('#ratings').show();
+}
+function hideRatings() {
+    $('#ratings').hide();
+}
+$('#rating').on('mouseenter', showRatings).on('mouseleave', hideRatings);

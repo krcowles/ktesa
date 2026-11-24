@@ -30,6 +30,10 @@ if ($mobileTesting) {
     header("Location: {$hdr}");
     exit;
 }
+$ratingReq = "SELECT `rating` FROM `HIKES` WHERE `indxNo`=?;";
+$getRating = $pdo->prepare($ratingReq);
+$getRating->execute([$hikeIndexNo]);
+$rating = $getRating->fetchColumn();
 ?>
 <!DOCTYPE html>
 <html lang="en-us">
@@ -82,6 +86,30 @@ if ($mobileTesting) {
 <p id="cpg" style="display:none;"><?=$cluspg;?></p>
 <p id="age" style="display:none;"><?=$state;?></p>
 
+<div id="ratings">
+    Author's 'scenic assessment';<br />
+    [disregards difficulty or length]<br />
+    Pink hikes may provide good<br />
+    exercise, though less scenic.<br />
+    Red hikes are now closed.
+    <div>
+        <div class="green"></div>&nbsp;<span class="txt_pos">The Best</span>
+    </div><br />
+    <div>
+        <div class="blue"></div>&nbsp;<span class="txt_pos">Worth your time</span>
+    </div><br />
+    <div>
+        <div class="yellow"></div><span class="txt_pos">&nbsp;Good, less scenic</span>
+    </div><br />    
+    <div>
+        <div class="pink"></div>&nbsp;<span class="txt_pos">Not so scenic</span>
+    </div><br />
+    <div>
+        <div class="red"></div>&nbsp;<span class="txt_pos">Now Closed</span>
+    </div>
+</div>
+<p id="hike_rating"><?=$rating;?></p>
+
 <!-- Side Panel: -->
 <div id="unhide">></div>
 <div id="sidePanel">
@@ -105,7 +133,8 @@ if ($mobileTesting) {
                 class="sumClr"><?= $hikeExposure;?></span><br />
             Seasons : <span id="hseas" class="sumClr">
                 <?= $hikeSeasons;?></span><br />
-            "Wow" Factor: <span id="hwow" class="sumClr"><?= $hikeWow;?></span>
+            "Wow" Factor: <span class="sumClr"><span id="rating"></span>
+                &nbsp;<span id="hwow"><?= $hikeWow;?></span></span>
         <?php if ($hikedLast) : ?>
             <br />Authors last hiked: <span class="sumClr"><?=$hikedLast;?></span>
         <?php endif; ?>
