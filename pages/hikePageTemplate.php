@@ -87,25 +87,19 @@ $rating = $getRating->fetchColumn();
 <p id="age" style="display:none;"><?=$state;?></p>
 
 <div id="ratings">
-    Author's 'scenic assessment';<br />
-    [disregards difficulty or length]<br />
-    Pink hikes may provide good<br />
-    exercise, though less scenic.<br />
-    Red hikes are now closed.
+    <div class="spaced">
+        <span>Author's 'scenic assessment':</span><br />
+        <span>disregards difficulty or length;</span><br />
+        <span>Pink hikes may provide good</span><br />
+        <span>exercise, though less scenic;</span><br />
+        <span>Red hikes are now closed.</span><br />
+    </div>
     <div>
-        <div class="green"></div>&nbsp;<span class="txt_pos">The Best</span>
-    </div><br />
-    <div>
-        <div class="blue"></div>&nbsp;<span class="txt_pos">Worth your time</span>
-    </div><br />
-    <div>
-        <div class="yellow"></div><span class="txt_pos">&nbsp;Good, less scenic</span>
-    </div><br />    
-    <div>
-        <div class="pink"></div>&nbsp;<span class="txt_pos">Not so scenic</span>
-    </div><br />
-    <div>
-        <div class="red"></div>&nbsp;<span class="txt_pos">Now Closed</span>
+        <span class="green"></span>&nbsp;<span class="txt_pos">The Best</span><br />
+        <span class="blue"></span>&nbsp;<span class="txt_pos">Worth your time</span><br />
+        <span class="yellow"></span>&nbsp;<span class="txt_pos">Good, less scenic</span><br />
+        <span class="pink"></span>&nbsp;<span class="txt_pos">Not so scenic</span><br />
+        <span class="red"></span>&nbsp;<span class="txt_pos">Now Closed</span>
     </div>
 </div>
 <p id="hike_rating"><?=$rating;?></p>

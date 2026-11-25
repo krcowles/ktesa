@@ -231,6 +231,11 @@ a:hover {
 }
 
 /* Ratings circles */
+.spaced {
+  line-height: 1.17;
+  margin-bottom: 5px;
+}
+
 #ratings {
   position: fixed;
   top: 200px;
