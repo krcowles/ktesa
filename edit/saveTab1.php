@@ -59,13 +59,14 @@ if (!$form_saved) {
         'region'     => filter_input(INPUT_POST, 'locregion'),
         'userlat'    => filter_input(INPUT_POST, 'newloclat'),
         'userlng'    => filter_input(INPUT_POST, 'newloclng'),
-        //
+        // stats
         'logistics'  => filter_input(INPUT_POST, 'logistics'),
         'diff'       => filter_input(INPUT_POST, 'diff'),
         'fac'        => filter_input(INPUT_POST, 'fac'),
         'wow'        => filter_input(INPUT_POST, 'wow'),
         'seasons'    => filter_input(INPUT_POST, 'seasons'),
         'expo'       => filter_input(INPUT_POST, 'expo'),
+        'assess'     => filter_input(INPUT_POST, 'assess'),
         'dirs'       => $dirs,
         // 'clusters' posts 'null' when clusters drop-down is empty, otherwise it
         // contains the user selection - or db default, if previously saved and
@@ -226,14 +227,14 @@ if (!$form_saved) {
     $svreq = "UPDATE EHIKES SET " .
         "pgTitle = :pgTitle, locale = :locale, cname = :cname, " .
         "logistics = :logistics, diff = :diff, fac = :fac, wow = :wow, " .
-        "seasons = :seasons, expo = :expo, dirs = :dirs " .
+        "seasons = :seasons, expo = :expo, rating = :rating, dirs = :dirs " .
         "WHERE indxNo = :hikeNo";
     $basic = $pdo->prepare($svreq);
     $basic->execute(
         [$basic_data['pgTitle'], $basic_data['locale'], $basic_data['cname'],
         $basic_data['logistics'], $basic_data['diff'], $basic_data['fac'],
         $basic_data['wow'], $basic_data['seasons'], $basic_data['expo'],
-        $basic_data['dirs'], $hikeNo]
+        $basic_data['assess'], $basic_data['dirs'], $hikeNo]
     );
 
     /**

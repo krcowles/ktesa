@@ -46,6 +46,7 @@ if (empty($miles)) {
 $feet     = $hike['feet'];
 $diff     = $hike['diff'];
 $fac      = $hike['fac'];
+$scenic   = $hike['rating'] ?? '';
 $wow      = $hike['wow'];
 $seasons  = $hike['seasons'];
 $expo     = $hike['expo'];

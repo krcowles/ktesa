@@ -13,9 +13,10 @@
  * @license No license to date
  */
 session_start();
-validSession();
 
 require "../php/global_boot.php";
+$user = validSession();
+
 require "dataForEditor.php";
 require "../pages/autoComplHikes.php";
 $tinymce = "https://cdn.tiny.cloud/1/" .

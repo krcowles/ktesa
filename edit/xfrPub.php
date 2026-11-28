@@ -53,11 +53,11 @@ if (count($clusHike) > 0) {
 
 $xfrReq = "INSERT INTO `EHIKES` (`pgTitle`,`usrid`,`stat`,`locale`," .
     "`cname`,`logistics`,`miles`,`feet`,`diff`,`fac`,`wow`,`seasons`," .  
-    "`expo`,`gpx`,`meta`,`lat`,`lng`,`bounds`,`preview`,`purl1`,`purl2`,`dirs`,`tips`," .
-    "`info`,`last_hiked`)" .
+    "`expo`,`rating`,`gpx`,`meta`,`lat`,`lng`,`bounds`,`preview`,`purl1`,`purl2`," .
+    "`dirs`,`tips`,`info`,`last_hiked`)" .
     "SELECT `pgTitle`,?,?,`locale`,?,`logistics`,`miles`,`feet`,`diff`," .
-    "`fac`,`wow`,`seasons`,`expo`,`gpx`,`meta`,`lat`,`lng`,`bounds`,`preview`,`purl1`," .
-    "`purl2`,`dirs`,`tips`,`info`,`last_hiked` " .
+    "`fac`,`wow`,`seasons`,`expo`,`rating`,`gpx`,`meta`,`lat`,`lng`,`bounds`," .
+    "`preview`,`purl1`,`purl2`,`dirs`,`tips`,`info`,`last_hiked` " .
     "FROM `HIKES` WHERE `indxNo` = ?;";
 $query = $pdo->prepare($xfrReq);
 $query->execute([$userid, $getHike, $cname, $getHike]);

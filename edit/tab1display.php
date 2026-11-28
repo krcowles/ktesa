@@ -119,7 +119,18 @@ additional gpx file[s] to be displayed on the hike page map simultaneously
     <span class="brown">[30 Characters Max]</span>
 </label>
 <textarea id="fac" class="ctrshift" name="fac"
-    maxlength="30"><?=$fac;?></textarea><br /><br />
+    maxlength="30"><?=$fac;?></textarea>&nbsp;&nbsp;&nbsp;&nbsp;
+
+<p id="scenery" style="display:none"><?=$scenic;?></p>
+<label for="assess">Scenery&nbsp;</label>
+<select id="assess" name="assess">
+    <option value="none">Your assessment:</option>
+    <option value="green">The Best</option>
+    <option value="blue">Worth your time</option>
+    <option value="yellow">Good, less scenic</option>
+    <option value="pink">Not so scenic</option>
+    <option value="red">Now closed</option>
+</select><br /><br />
 
 <label for="wow">"Wow" Appeal:
     <span class="brown">[50 Characters Max]</span>

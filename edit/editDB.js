@@ -411,6 +411,7 @@ $(function () {
      *      - cluster group name
      *      - hike type
      *      - difficulty
+     *      - rating
      *      - exposure
      *      - references
      * Each is treated, with identifiers, below:
@@ -435,6 +436,10 @@ $(function () {
     // Difficulty:
     var diffic = $('#dif').text();
     $('#diff').val(diffic);
+    // Rating
+    var t1_rating = $('#scenery').text();
+    var scenic = t1_rating === '' ? 'none' : t1_rating;
+    $('#assess').val(scenic);
     // Exposure:
     var exposure = $('#expo').text();
     $('#sun').val(exposure);
