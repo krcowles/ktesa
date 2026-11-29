@@ -30,10 +30,6 @@ if ($mobileTesting) {
     header("Location: {$hdr}");
     exit;
 }
-$ratingReq = "SELECT `rating` FROM `HIKES` WHERE `indxNo`=?;";
-$getRating = $pdo->prepare($ratingReq);
-$getRating->execute([$hikeIndexNo]);
-$rating = $getRating->fetchColumn();
 ?>
 <!DOCTYPE html>
 <html lang="en-us">
@@ -102,7 +98,7 @@ $rating = $getRating->fetchColumn();
         <span class="red"></span>&nbsp;<span class="txt_pos">Now Closed</span>
     </div>
 </div>
-<p id="hike_rating"><?=$rating;?></p>
+<p id="hike_rating"><?=$hikeRating;?></p>
 
 <!-- Side Panel: -->
 <div id="unhide">></div>

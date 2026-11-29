@@ -1,3 +1,4 @@
+
 <?php
 /**
  * This script provides the data required by hikePageTemplate.php in order
@@ -81,6 +82,7 @@ $hikeFacilities = $row['fac'];
 $hikeWow        = $row['wow'];
 $hikeSeasons    = $row['seasons'];
 $hikeExposure   = $row['expo'];
+$hikeRating     = $row['rating'] ?? 'none';
 
 $infoHd         = $clusterPage ? 'area:' : 'hike:';
 $hikeDirections = $row['dirs'];
