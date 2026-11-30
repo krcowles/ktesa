@@ -15,7 +15,7 @@ CREATE TABLE `EHIKES` (
   `wow` varchar(50) DEFAULT NULL,
   `seasons` varchar(12) DEFAULT NULL,
   `expo` varchar(15) DEFAULT NULL,
-  `rating` varchar(6) NOT NULL,
+  `rating` varchar(6) DEFAULT NULL,
   `gpx` varchar(2048) DEFAULT NULL,
   `meta` varchar(200) DEFAULT NULL,
   `lat` int(10) DEFAULT NULL,
