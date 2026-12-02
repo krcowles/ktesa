@@ -20,7 +20,18 @@ html, body {
 	font-size: 16px;
 	padding-left: 6px;
 	height: 28px;
+}
+#clear {
+	position: relative;
+	left: -22px;
+	color: brown;
+	font-size: 18px;
+	font-weight: bold;
+}
+#imphike {
 	position: absolute;
+	top: 120px;
+	left: 40px;
 	z-index: 200;
 }
 #map {

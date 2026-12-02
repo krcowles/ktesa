@@ -1,22 +1,3 @@
-/* scss standard definitions */
-body {
-  background-color: #eaeaea;
-  margin: 0;
-  font-family: arial, verdana;
-  font-size: 16px;
-}
-@media only screen and (max-width: 600px) {
-  body {
-    width: 100%;
-  }
-}
-@media only screen and (min-width: 980px) {
-  body {
-    min-width: 960px;
-  }
-}
-
-/* "global" colors: local exceptions are contained in their respective modules */
 .navbar {
   background-color: darkslategray;
 }
@@ -29,6 +10,115 @@ ul.dropdown-menu {
   background-color: whitesmoke !important;
 }
 
+/* Logo */
+#logo {
+  display: inline-block;
+  vertical-align: top;
+  margin: 0px;
+  padding: 0px;
+  width: 100%;
+  height: 52px;
+  margin-bottom: 6px;
+  margin-right: 12px;
+  background-color: #ffe866;
+  z-index: 1;
+  text-align: center;
+  -moz-box-sizing: border-box;
+  -webkit-box-sizing: border-box;
+  -ms-box-sizing: border-box;
+  box-sizing: border-box;
+}
+
+#pattern {
+  background-image: url("../images/southwest_pattern.png");
+  background-repeat: repeat-x;
+  background-attachment: scroll;
+  margin-top: 2px;
+  padding: 0px;
+  height: 16px;
+}
+
+.logo_items {
+  display: inline-block;
+}
+
+#leftside {
+  float: left;
+  margin-bottom: 0px;
+}
+
+#ctr {
+  clear: both;
+  margin-top: 4px;
+  margin-bottom: 0px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#rightside {
+  float: right;
+  margin-bottom: 0px;
+}
+
+#hikers {
+  float: left;
+  margin-top: 3px;
+  margin-left: 10px;
+  z-index: 100;
+}
+
+#tmap {
+  float: right;
+  margin-right: 8px;
+  margin-top: 4px;
+  z-index: 100;
+}
+
+#logo_left {
+  float: left;
+  margin-left: 12px;
+  margin-top: 4px;
+  color: darkslategray;
+  z-index: 5;
+}
+
+#logo_right {
+  float: right;
+  margin-right: 10px;
+  margin-top: 5px;
+  color: darkslategray;
+  z-index: 5;
+}
+
+#trail {
+  clear: both;
+  text-align: center;
+  font-weight: bold;
+}
+
+/* Sub-menu for filter/sort */
+@media all and (min-width: 800px) {
+  .dropdown-menu li {
+    position: relative;
+  }
+  .nav-item .submenu {
+    display: none;
+    position: absolute;
+    left: 100%;
+    top: -7px;
+  }
+  .nav-item .submenu-left {
+    right: 100%;
+    left: auto;
+  }
+  .dropdown-menu > li:hover {
+    background-color: #f1f1f1;
+  }
+  .dropdown-menu > li:hover > .submenu {
+    display: block;
+  }
+}
+/* desktop view .end */
 /* small devices */
 @media (max-width: 799px) {
   .dropdown-menu .dropdown-menu {
@@ -76,7 +166,7 @@ ul.dropdown-menu {
 }
 
 /* login elements */
-#cookie_state, #admin {
+#cookie_state, #admin, #contrib, #admintools, #club_member {
   display: none;
 }
 
@@ -95,24 +185,21 @@ input[id^=q] {
   margin-bottom: 4px;
 }
 
-#mapview {
-  height: 100vh;
+#logo {
+  margin-bottom: 0px;
 }
 
-#imphike {
-  margin-left: 1rem;
-  margin-bottom: 8px;
-  z-index: 1000;
+html, body {
+  font-family: arial, verdana;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  overflow-y: hidden;
 }
 
-#clear {
-  position: relative;
-  font-size: 24px;
-  top: 4px;
-  left: -26px;
-  color: brown;
-  z-index: 220;
-  cursor: pointer;
+#trail {
+  display: none;
 }
 
 #search {
@@ -121,18 +208,48 @@ input[id^=q] {
   border-color: darkslategray;
   font-size: 16px;
   padding-left: 6px;
-  height: 32px;
-  width: 216px;
+  height: 28px;
+}
+
+#clear {
   position: relative;
-  top: 4px;
-  left: 6px;
+  left: -22px;
+  color: brown;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#imphike {
+  position: absolute;
+  top: 120px;
+  left: 40px;
+  z-index: 200;
 }
 
 #map {
-  box-sizing: border-box;
-  height: 100%;
-  border: 1px solid #AAA;
-  margin-left: 0px;
+  height: calc(100% - 112px);
+  width: 100%;
+}
+
+#srch {
+  display: none;
+}
+
+#geoSetting {
+  display: none;
+}
+
+#geoCtrl {
+  position: absolute;
+  z-index: 100;
+}
+
+#geoCtrl:hover {
+  cursor: pointer;
+}
+
+#legend {
+  position: absolute;
 }
 
 li img {
@@ -184,7 +301,5 @@ li {
 #favlist {
   position: absolute;
 }
-
-
 
 /*# sourceMappingURL=mapOnly.css.map */

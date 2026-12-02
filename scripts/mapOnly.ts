@@ -1,13 +1,13 @@
 /// <reference path="./map.d.ts" />
 declare var infoSet: JQuery.Deferred<void>;  // mapOnly.php
+
 /**
  * @fileoverview This routine initializes the google map to view the state
  * of New Mexico, places markers on hike locations, and clusters the markers
  * together displaying the number of markers in the group. It also draws hike
- * tracks when zoomed in, and then also when panned. The script relies on the
- * externally supplied lib 'markerclusterer.js'. That lib was modified slightly
- * by adding a line specifying the state of boolean 'newBounds' to prevent
- * duplicate calls to form a side table (see Pan and Zoom handlers below).
+ * tracks when zoomed in, and then also when panned. The clusterer is now
+ * supported by the google maps javascript API. 
+ * (see Pan and Zoom handlers below)..
  * 
  * @author Ken Cowles
  * 
@@ -17,19 +17,11 @@ declare var infoSet: JQuery.Deferred<void>;  // mapOnly.php
  * @version 3.0 Support for New GoogleMap marker type (AdvancedMarkerElement)
  * @version 4.0 Eliminated logo, increased space for map
  * @version 5.0 Addressed some layout issues for map pages
+ * @version 6.0 Incorporate updates from desktop map to produce clusterers
  */
 
-/**
- * INITIALIZATION OF PAGE & GLOBAL DEFINITIONS
- */
-const mapview = window.innerHeight;
-$('body').height(mapview);
-const navht = $('#nav').outerHeight(true) as number;
-const srch_div_ht = $('#imphike').outerHeight(true) as number;
-const map_ht = mapview - navht - srch_div_ht + "px";
-$('#map').css('height', map_ht);
-const hike_mrkr_icon = "../images/blue_nobg.png";
 // <a href="https://www.flaticon.com/free-icons/marker" title="marker icons">Marker icons created by Vector Stall - Flaticon</a>
+const hike_mrkr_icon = "../images/blue_nobg.png";
 const clus_mrkr_icon = "../images/star8.png";
 const initialValue = 0;
 const zoomThresh = 13;  // Default zoom level for drawing tracks
@@ -38,11 +30,8 @@ const colors = [
 	'Red', 'Blue', 'DarkGreen', 'HotPink', 'DarkBlue', 'Chocolate', 'DarkViolet', 'Black'
 ];
 var markers: google.maps.marker.AdvancedMarkerElement[];
-var appMode = $('#appMode').text() as string;
 var map: google.maps.Map;
-var $fullScreenDiv: JQuery; // Google's hidden inner div when clicking on full screen mode
 var mapEl = document.getElementById('map') as HTMLElement;
-var mapht: number;
 // track vars
 var drawnHikes: number[] = [];     // hike numbers which have had tracks created
 var drawnTracks: HikeTrackObj[] = [];    // array of objects: {hike:hikeno , track:polyline}
@@ -52,8 +41,19 @@ var applyHighlighting = false;
 var hilite_obj: Hilite_Obj = {};     // global object holding hike object & marker type
 var hilited: google.maps.Polyline[] = [];
 var zoom_level: number;
-// map event handler global used to prevent repeatitive event triggers when panning
+// other
+var first_load = true;
 var panning = false;
+const clusterPixelPadding = { top: 50, right: 50, bottom: 50, left: 50 };
+var pendingClusterBounds: google.maps.LatLngBounds | null = null;
+
+
+// set window
+const mapview = window.innerHeight;
+$('body').height(mapview);
+const navht = $('#nav').outerHeight(true) as number;
+const map_ht = mapview - navht + "px";
+$('#map').css('height', map_ht);
 
 // Custom tick mark for map tracks
 var mapTick = {
@@ -64,10 +64,6 @@ var mapTick = {
     strokeColor: 'Red',
     strokeWeight: 2
 };
-const points = [ // force bigger bounds
-    {lat: 37, lng: -103.5},
-    {lat: 31.3, lng: -108.5}
-];
 
 var locaters: MarkerIds = []; // global used to popup info window on map when hike is searched
 
@@ -90,9 +86,9 @@ const makeClusterLabel = (markers: CustomAdvancedMarker[]) => {
  * the number of hikes associated with it
  */
 const build_content = (glyph: string, count: number) => {
-	var gtop;
-    var glft;
-    var gsize;
+	var gtop = '';
+    var glft = '';
+    var gsize = '';
     var gpadding = "0 3px 0 3px";
     if (glyph === hike_mrkr_icon) { // single marker or cluster marker
         gtop = "10px";
@@ -194,13 +190,100 @@ function initMap() {
 		streetViewControl: false,
 		rotateControl: false,
 		mapTypeControl: false,
+		mapTypeId: 'terrain',
 	};
 	map = new google.maps.Map(mapEl, options);
+	/**
+	 * In order to reduce the somewhat extensive comments explaining map
+	 * listeners, use the ordinal to refer to the list of comments at the
+	 * end of the file.
+	 */
+	map.addListener('idle', function() {
+		setIdleListener('');
+	});
+	map.addListener('dragstart', function() {
+		panning = true;
+	});
+	map.addListener('dragend', function() {
+		setIdleListener('de'); // Drag End...
+	});
+	map.addListener('center_changed', function() {
+		if (panning) {  // when panning, simply wait for the dragend event
+			return;
+		}
+	});
 
-	new google.maps.KmlLayer({
-		url: "https://nmhikes.com/maps/NM_Borders.kml",
+	// New method to replace deprecated kml layer	
+    const nmBorderPath = [
+		{ lat: 32.4420444958635, lng: -109.049495308693 },
+		{ lat: 31.3434530504803, lng: -109.045615049533 },
+		{ lat: 31.3438536159949, lng: -108.210647795015 },
+		{ lat: 31.7869032382901, lng: -108.203254915468 },
+		{ lat: 31.7850830856735, lng: -107.283567177026 },
+		{ lat: 31.7863052774039, lng: -106.539514775671 },
+		{ lat: 31.8178343839605, lng: -106.614986549809 },
+		{ lat: 31.8447405331725, lng: -106.61612370633 },
+		{ lat: 31.8952054369513, lng: -106.64407909206 },
+		{ lat: 31.9141010099202, lng: -106.633748923526 },
+		{ lat: 31.9722199884253, lng: -106.632605287073 },
+		{ lat: 31.9803297275266, lng: -106.650061890884 },
+		{ lat: 32.0010887853062, lng: -106.623625658904 },
+		{ lat: 32.0007470652221, lng: -106.378387283311 },
+		{ lat: 32.0016580242852, lng: -106.00324037618 },
+		{ lat: 32.004382108736, lng: -104.922304814538 },
+		{ lat: 32.0032650272727, lng: -104.85106805229 },
+		{ lat: 32.0074034895819, lng: -104.019296949948 },
+		{ lat: 32.0060152222294, lng: -103.981377077849 },
+		{ lat: 32.0062289025373, lng: -103.729444279739 },
+		{ lat: 32.0042814747499, lng: -103.332549418381 },
+		{ lat: 32.0020227787787, lng: -103.058413767661 },
+		{ lat: 32.0851168230641, lng: -103.055640531826 },
+		{ lat: 32.5155455179839, lng: -103.060018185604 },
+		{ lat: 32.9536389141087, lng: -103.049330863501 },
+		{ lat: 33.3778314740626, lng: -103.043100992793 },
+		{ lat: 33.5658431867775, lng: -103.038736452727 },
+		{ lat: 33.8261815911813, lng: -103.033258497866 },
+		{ lat: 34.3078204763021, lng: -103.029645833697 },
+		{ lat: 34.7453327558501, lng: -103.022657024631 },
+		{ lat: 34.9647798759331, lng: -103.025251273923 },
+		{ lat: 35.1772655150643, lng: -103.026151164684 },
+		{ lat: 35.6236480179456, lng: -103.02229404801 },
+		{ lat: 35.742327299615, lng: -103.022612263713 },
+		{ lat: 36.0560618512093, lng: -103.024047954518 },
+		{ lat: 36.4915918464103, lng: -103.027286789536 },
+		{ lat: 36.4923701848871, lng: -102.997400999016 },
+		{ lat: 36.9985238353847, lng: -102.997709442614 },
+		{ lat: 36.9997601837273, lng: -103.07786588474 },
+		{ lat: 36.9944690622369, lng: -103.993635035945 },
+		{ lat: 36.9932073726899, lng: -105.146172547082 },
+		{ lat: 36.992604521715, lng: -105.213091465415 },
+		{ lat: 36.9945603614965, lng: -105.713459997846 },
+		{ lat: 36.992289650437, lng: -105.992000086492 },
+		{ lat: 36.9915042439681, lng: -106.472176939021 },
+		{ lat: 36.9895015941857, lng: -106.86124887722 },
+		{ lat: 36.9990837907051, lng: -106.89037023567 },
+		{ lat: 36.9975257849804, lng: -107.410820543541 },
+		{ lat: 36.9987767566937, lng: -107.472460293817 },
+		{ lat: 36.999471575633, lng: -108.372472924296 },
+		{ lat: 36.9966409005893, lng: -109.048480115363 },
+		{ lat: 35.9966639816639, lng: -109.047846506598 },
+		{ lat: 34.9546462439613, lng: -109.046640810431 },
+		{ lat: 34.5917805775226, lng: -109.048652751175 },
+		{ lat: 33.7833019238717, lng: -109.050349253456 },
+		{ lat: 33.205164822801, lng: -109.050525833602 },
+		{ lat: 32.7795505537932, lng: -109.051346155985 },
+		{ lat: 32.4420444958635, lng: -109.049495308693 }
+	];
+	new google.maps.Polygon({
+		paths: nmBorderPath,
+		strokeColor: '#00cc00',
+		strokeOpacity: 0.4,
+		strokeWeight: 2,
+		fillColor: '#002200',
+		fillOpacity: 0,
 		map: map
 	});
+	// end new method
 	const infoWindow = new google.maps.InfoWindow({
 		content: "",
 		disableAutoPan: true,
@@ -215,6 +298,7 @@ function initMap() {
 			//console.log('InfoWindow height:', infoHeight);
 		}
 	});
+
 	// ///////////////////////////   MARKER CREATION   ////////////////////////////
 	const nm_markers = nm_marker_data.map((mrkr_data: NM_Marker_Data) => { // create array of markers
 		const position = mrkr_data.position as GPS_Coord;
@@ -236,15 +320,10 @@ function initMap() {
 		locaters.push(srchmrkr);
 		const itemno = locaters.length -1;
 		// CLICK ON MARKER:
-		marker.addListener("click", () => {
+		marker.addEventListener("gmp-click", () => {
 			zoom_level = map.getZoom() as number;
-			// newBounds is true if only a center change with no follow-on zoom
-			// this statement must precede the setCenter cmd.
-			window.newBounds = zoom_level >= zoomThresh ? true : false;
 			map.setCenter(mrkr_data.position);
-			if (!window.newBounds) {
-				map.setZoom(zoomThresh);
-			}
+			map.setZoom(zoomThresh);
 			locaters[itemno].clicked = true;
 			infoWindow.setContent(mrkr_data.iw_content);
 			infoWindow.open(map, marker);
@@ -277,14 +356,10 @@ function initMap() {
 		locaters.push(srchmrkr);
 		const itemno = locaters.length -1;
 		// CLICK ON MARKER:
-		marker.addListener("click", () => {
+		marker.addEventListener("gmp-click", () => {
 			zoom_level = map.getZoom() as number;
-			// newBounds is true if only a center change and no follow-on zoom
-			window.newBounds = zoom_level >= zoomThresh ? true : false;
 			map.setCenter(position);
-			if (!window.newBounds) {
-				map.setZoom(zoomThresh);
-			}
+			map.setZoom(zoomThresh);
 			locaters[itemno].clicked = true;
 			infoWindow.setContent(mrkr_data.iw_content);
 			infoWindow.open(map, marker);
@@ -313,148 +388,205 @@ function initMap() {
     };
 	// Add a marker clusterer to manage the markers.
 	new markerClusterer.MarkerClusterer({
-        markers: markers,
-        map: map,
-        algorithmOptions: {maxZoom: 12}, // no apparent effect...
-        renderer: renderer
+		map: map,
+		markers: markers,
+		// typescript typing is problematic for onClusterClick, so cluster type is 'any'
+		onClusterClick: (_event: Event | null, cluster: any, map: google.maps.Map) => {
+			const bounds = new google.maps.LatLngBounds();
+			cluster.markers.forEach((marker: google.maps.marker.AdvancedMarkerElement) => {
+				if (marker.position) {
+					bounds.extend(marker.position as google.maps.LatLng | google.maps.LatLngLiteral);
+				}
+			});
+			pendingClusterBounds = bounds; // remembered so tracks can be folded in once they're drawn
+			map.fitBounds(bounds, clusterPixelPadding);
+		},
+		algorithmOptions: {maxZoom: 12}, // no apparent effect...
+		renderer: renderer
     });
-
-	// //////////////////////// PAN AND ZOOM HANDLERS ///////////////////////////////
-	/**
-     * NOTE: Loading the map on page load/reload causes an initial 'center_changed'
-	 * AND 'zoom_changed' event to occur. The 'center_changed' occurs first. Map event
-	 * trigger code has been arranged to call setCenter before setZoom in each case,
-	 * hence all map events (except for manual zoom) first trigger the 'center_changed'
-	 * event. When the global variable 'window.newBounds' is false, associated activity (in this
-	 * case, the drawing of tracks), will be determined by the 'zoom_changed' handler.
-	 * When 'window.newBounds' is true, and 'center_changed' occurs, the associated
-	 * activity will be handled by the 'center_changed' handler, as a 'zoom_changed'
-	 * will not occur thereafter. NOTE: in each case, the setIdleListener is called
-	 * only once, and that function determines whether or not to draw tracks.
-     */
-
-	/**
-	 * PANNING: a 'center_changed' event will occur repeatedly, due to the very fast
-	 * processing time of that event. For that reason, a variable called 'panning' is set
-	 * to prevent the 'center_changed' listener from acting. When 'drag_end' occurs, 
-	 * it will set 'panning' false, and let the setIdleListener function determine whether
-	 * or not to execute associated activity (track drawing).
-	 */
-	 map.addListener('dragstart', function() {
-		panning = true;
-	});
-	map.addListener('dragend', function() {
-		setIdleListener(); // listener determines if tracks should be drawn
-		panning = false;
-	});
-
-	map.addListener('center_changed', function() {
-		if (panning) {
-			return;
+	function setIdleListener(event_type: string) {
+		if (first_load) {
+			first_load = false;
+			var init_idle = google.maps.event.addListener(map, 'idle', function () {
+				// first load always has zoom < zoomThresh
+				google.maps.event.removeListener(init_idle);
+			});
 		} else {
-			if (!window.newBounds) { // let idle listener determine track drawing
-				setIdleListener(); 
-			} // else zoom will handle it; setIdleListener will be called only once
-		} 
-	});
-	map.addListener('zoom_changed', function() {
-		setIdleListener();  // always
-	});
-	/**
-	 * The time to update the tracks, if needed, is when any of the events has completed
-	 * and the map has returned to an idle state.
-	 */
-	function setIdleListener() {
-		var idle = google.maps.event.addListener(map, 'idle', function () {
-			var curZoom = map.getZoom() as number;
-			if (curZoom >= zoomThresh) {	
+			var idle = google.maps.event.addListener(map, 'idle', async function () {
+				var curZoom = map.getZoom() as number;
+				var zoomTracks = curZoom >= zoomThresh ? true : false;	
 				var perim = String(map.getBounds());
-				zoomedHikes = tracksInBounds(perim);
-				if (zoomedHikes[0].length > 0) {
+				var tracksInBounds = hikesInBounds(perim, curZoom);
+				var hnos = tracksInBounds[0] as number[];
+				var iws = tracksInBounds[2] as string[];
+				var hno_colors = tracksInBounds[1] as string[];
+				if (zoomTracks && hnos.length > 0) {
 					$.when(
-						zoom_track(zoomedHikes[0], zoomedHikes[1], zoomedHikes[2])
+						zoom_track(hnos, iws, hno_colors)
 					).then(function() {
+						// Expand bounds to include drawn tracks for cluster clicks
+						if (pendingClusterBounds) {
+							const combined = new google.maps.LatLngBounds(
+								pendingClusterBounds.getSouthWest(),
+								pendingClusterBounds.getNorthEast()
+							);
+							let grew = false;
+							hnos.forEach(function(hno) {
+								const drawn = drawnTracks.find(t => t.hike === hno);
+								drawn?.track.getPath().forEach(function(pt) {
+									if (!combined.contains(pt)) {
+										grew = true;
+									}
+									combined.extend(pt);
+								});
+							});
+							pendingClusterBounds = null;
+							if (grew) {
+								map.fitBounds(combined, clusterPixelPadding);
+							}
+						}
+						if (event_type === 'de') {
+							panning = false;
+						} else {
+							if (applyHighlighting) {
+								restoreTracks();
+								highlightTracks();
+							}
+						}
+						google.maps.event.removeListener(idle);
+					});
+					// Expand bounds to include drawn tracks for cluster clicks
+					if (pendingClusterBounds) {
+						const combined = new google.maps.LatLngBounds(
+							pendingClusterBounds.getSouthWest(),
+							pendingClusterBounds.getNorthEast()
+						);
+						let grew = false;
+						hnos.forEach(function(hno: number) {
+							const drawn = drawnTracks.find(t => t.hike === hno);
+							drawn?.track.getPath().forEach(function(pt) {
+								if (!combined.contains(pt)) {
+									grew = true;
+								}
+								combined.extend(pt);
+							});
+						});
+						pendingClusterBounds = null;
+						if (grew) {
+							map.fitBounds(combined, clusterPixelPadding);
+						}
+					}
+					if (event_type === 'de') {
+						panning = false;
+					} else {
 						if (applyHighlighting) {
 							restoreTracks();
 							highlightTracks();
 						}
-						google.maps.event.removeListener(idle);
-					});
-				}
-			} else {
-				google.maps.event.removeListener(idle);
-			}			
-		});
+					}
+					google.maps.event.removeListener(idle);
+				} else {
+					pendingClusterBounds = null;
+					if (event_type === 'de') {
+						panning = false;
+					}
+					google.maps.event.removeListener(idle);
+				}			
+			});
+		}
 	}
-	const bounds = new google.maps.LatLngBounds();
-    points.forEach(point => bounds.extend(point));
-    setTimeout(() => {
-        map.fitBounds(bounds);
-    }, 1000);	
 }
 // ////////////////////// END OF MAP INITIALIZATION  ///////////////////////
 
 // ///////////////////////////  TRACK DRAWING  /////////////////////////////
 /**
- * When there is a pan or zoom, identify tracks that should be displayed
+ * The following two functions will determine which hikes in the viewing area
+ * are in bounds, and whether or not the zoom level allows for track drawing.
  */
-function tracksInBounds(boundsStr: string):[number[],string[],string[]] {
-	var singles: number[] = [];        // individual hike nos
-	var hikeInfoWins: string[] = [];   // info window content for each hikeno in singles
-    var trackColors: string[] = [];    // for clusters, tracks get unique colors
-	var max_color = colors.length - 1; // cycle through colors in var
-    // Define north, south, east,west
-    var beginA = boundsStr.indexOf('((') + 2;
-    var leftParm = boundsStr.substring(beginA,boundsStr.length);
+function IncludedHike(hike: NM, zoom: number,
+    north:number, south:number, east:number, west:number):boolean {
+    var isInBounds = false;
+    if (zoom >= zoomThresh) {
+        // test if displayed track's corner is in bounds
+        let map_box = hike.bounds;
+        let nw_corner = {lat: map_box[0], lng: map_box[3]};
+        let ne_corner = {lat: map_box[0], lng: map_box[2]};
+        let sw_corner = {lat: map_box[1], lng: map_box[3]};
+        let se_corner = {lat: map_box[1], lng: map_box[2]};
+        if (nw_corner.lat <= north && nw_corner.lat >= south &&
+            nw_corner.lng <= east && nw_corner.lng >= west ||
+            ne_corner.lat <= north && ne_corner.lat >= south &&
+            ne_corner.lng <= east && ne_corner.lng >= west ||
+            sw_corner.lat <= north && sw_corner.lat >= south &&
+            sw_corner.lng <= east && sw_corner.lng >= west ||
+            se_corner.lat <= north && se_corner.lat >= south &&
+            se_corner.lng <= east && se_corner.lng >= west
+        ) {
+            isInBounds = true;
+        }
+    } else {
+        // tracks not displayed
+        let lat = hike.loc.lat;
+        let lng = hike.loc.lng;
+        if (lng <= east && lng >= west && lat <= north && lat >= south) {
+            isInBounds = true;
+        }       
+    }
+    return isInBounds;
+};
+function getInfoWin(hike: NM, zoom: number, type: string): string {
+	if (zoom) {
+		let iw = type === 'CL' ? '<div id="iwCH">' : '<div id="iwNH">';
+        let iw_data = iw + '<a href="../pages/hikePageTemplate.php?hikeIndx=' + 
+            hike.indx + '" target="_blank">' + hike.name + '</a><br />Length: ' +
+            hike.lgth + ' miles<br />Elev Chg: ' + hike.elev +
+            '<br />Difficulty: ' + hike.diff + '</div>';
+		return iw_data;
+	} else return '';
+}
+function hikesInBounds(bounds:string, zoom: number) {
+	var hikes: number[]        = [];
+	var hikeInfoWins: string[] = [];
+	var trkColors: string[]    = [];
+	var beginA = bounds.indexOf('((') + 2;
+    var leftParm = bounds.substring(beginA, bounds.length);
     var beginB = leftParm.indexOf('(') + 1;
-    var rightParm = leftParm.substring(beginB,leftParm.length);
+    var rightParm = leftParm.substring(beginB, leftParm.length);
     var south = parseFloat(leftParm);
     var north = parseFloat(rightParm);
     var westIndx = leftParm.indexOf(',') + 1;
-    var westStr = leftParm.substring(westIndx,leftParm.length);
+    var westStr = leftParm.substring(westIndx, leftParm.length);
     var west = parseFloat(westStr);
     var eastIndx = rightParm.indexOf(',') + 1;
-    var eastStr = rightParm.substring(eastIndx,rightParm.length);
+    var eastStr = rightParm.substring(eastIndx, rightParm.length);
     var east = parseFloat(eastStr);
-
-	CL.forEach(function(clus) {
-        var color = 0;
-        var link = "responsivePage.php?hikeIndx=";
-        if (clus.page > 0) { // then this is a 'Cluster Page'
-            link = "responsivePage.php?clus=y&hikeIndx=";
-        }
+	var max_color = colors.length - 1;
+    var color_indx = Math.floor(Math.random() * max_color);
+    CL.forEach(function(clus) {
         clus.hikes.forEach(function(hike) {
-            let lat = hike.loc.lat;
-            let lng = hike.loc.lng;
-            if (lng <= east && lng >= west && lat <= north && lat >= south) {
-				let cliw = '<div id="iwCH"><a href="' + link + hike.indx + 
-					'" target="_blank">' + hike.name + '</a><br />Length: ' +
-					hike.lgth + ' miles<br />Elev Chg: ' + hike.elev +
-					'<br />Difficulty: ' + hike.diff + '</div>';
-				singles.push(hike.indx);
-				hikeInfoWins.push(cliw);
-				trackColors.push(colors[color++]);
-				if (color > max_color) { // rotate through colors
-					color = 0;
-				}
+            if (IncludedHike(hike, zoom, north, south, east, west)) {
+				let htype = "CL";
+                hikes.push(hike.indx);
+				hikeInfoWins.push(getInfoWin(hike, zoom, htype));
+				trkColors.push(colors[color_indx++]);
+                if (color_indx > max_color) { // rotate through colors
+                    color_indx = 0;
+                }
             }
         });
     });
     NM.forEach(function(hike) {
-        let lat = hike.loc.lat;
-        let lng = hike.loc.lng;
-        if (lng <= east && lng >= west && lat <= north && lat >= south) {
-			let nmiw = '<div id="iwNH"><a href="responsivePage.php?hikeIndx=' +
-				hike.indx + '" target="_blank">' + hike.name + '</a><br />Length: ' +
-				hike.lgth + ' miles<br />Elev Chg: ' + hike.elev +
-				'<br />Difficulty: ' + hike.diff + '</div>';
-			singles.push(hike.indx);
-			hikeInfoWins.push(nmiw);
-			trackColors.push(colors[0]);
-		}
+        if (IncludedHike(hike, zoom_level, north, south, east, west)) {
+			let htype = "NM";
+			hikes.push(hike.indx);
+			hikeInfoWins.push(getInfoWin(hike, zoom, htype));
+            trkColors.push(colors[color_indx++]);
+            if (color_indx > max_color) { // rotate through colors
+                color_indx = 0;
+            }
+        }
     });
-    return [singles, hikeInfoWins, trackColors];
- 
+	return [hikes, trkColors, hikeInfoWins];
 }
 /**
  * This file will create tracks for the input arrays of hike objects and clusters.
@@ -464,7 +596,7 @@ function zoom_track(hikenos: number[], infoWins: string[], trackcolors: string[]
 	var promises: JQuery.Deferred<void>[] = [];
 	for (let i=0,j=0; i<hikenos.length; i++,j++) {
 		if (!drawnHikes.includes(hikenos[i])) {
-			if (tracks[hikenos[i]] !== '') {
+			if (tracks[hikenos[i]] !== '') { // tracks => map.d.ts
 				let trackDef = $.Deferred();
 				promises.push(trackDef);
 				let trackfile = '../json/' + tracks[hikenos[i]];
@@ -480,7 +612,7 @@ function zoom_track(hikenos: number[], infoWins: string[], trackcolors: string[]
 }
 
 /**
- * This function draws the track for the hike object
+ * This function draws the track for the hike
  */
 function drawTrack(json_filename: string, info_win: string, color:string,
 	hikeno: number, deferred: JQueryDeferred<void>) {
@@ -520,23 +652,15 @@ function drawTrack(json_filename: string, info_win: string, color:string,
 			deferred.resolve();
 		},
 		error: function(_jqXHR, _textStatus, _errorThrown) {
-			if (appMode === 'development') {
-				var newDoc = document.open();
-				newDoc.write(_jqXHR.responseText);
-				newDoc.close();
-			}
-			else { // production
-				let msg:string = 'Did not succeed in getting track data: ' + 
-					json_filename + "\nWe apologize for any inconvenience\n" +
-					"The webmaster has been notified; please try again later";
-				alert(msg);
-				var ajaxerr = "Trying to access " + json_filename + 
-					";\nError text: " + _textStatus + "; Error: " +
-					_errorThrown + ";\njqXHR: " + _jqXHR.responseText;
-				var errobj = { err: ajaxerr };
-				$.post('../php/ajaxError.php', errobj);
-			}
-			deferred.reject();
+			let msg:string = 'Did not succeed in getting track data: ' + 
+				json_filename + "\nWe apologize for any inconvenience\n" +
+				"The webmaster has been notified; please try again later";
+			alert(msg);
+			var ajaxerr = "Trying to access " + json_filename + 
+				";\nError text: " + _textStatus + "; Error: " +
+				_errorThrown + ";\njqXHR: " + _jqXHR.responseText;
+			var errobj = { err: ajaxerr };
+			$.post('../php/ajaxError.php', errobj);
 		}
 	});
 	return;
@@ -606,23 +730,25 @@ function restoreTracks() {
     return;
 }
 // /////////////////////////  END TRACK DRAWING  ///////////////////////////
+/**
+ * List of referenced comments from initMap()
+ */
+// //////////////////////// PAN AND ZOOM HANDLERS ///////////////////////////////
+/**
+ * NOTE: Loading the map on page load/reload causes an initial center_change AND
+ * zoom_change event [with or without the markerclusterer.js and/or kml overlay
+ * (NM Boundary on map)]; The 'center_change' occurs first. All map event trigger
+ * code in this script has been arranged to call setCenter() before setZoom().
+ * The 'first_load' condition invokes a simplified 'idle' listener
+ */
+/**
+ * PANNING: a 'center_change' event will obviously occur, so a variable called
+ * 'panning' is set to prevent the 'center_change' listener from repeatedly
+ * responding as the pan progresses.
+ */
+/**
+ * Lastly, the setIdleListener function has an argument to indicate the event
+ * invoking the function, but only the 'pan' event requires it. It was originally
+ * used to understand event synchronization.
+ */
 
-// //////////////////////  MAP FULL SCREEN DETECT  //////////////////////
-$(document).on(
-	'webkitfullscreenchange mozfullscreenchange fullscreenchange',
-	function() {
-		let thisMapDoc = <MapDoc>document;
-		var isFullScreen: boolean = thisMapDoc.fullScreen ||
-			thisMapDoc.mozFullScreen ||
-			thisMapDoc.webkitIsFullScreen;
-		if (isFullScreen) {
-			console.log('fullScreen!');
-			var $gicon = $('#geoCtrl').detach();
-			var $nhbox = $('#newHikeBox').detach()
-			$gicon.appendTo($fullScreenDiv);
-			$nhbox.appendTo($fullScreenDiv);
-		} else {
-			console.log('NO fullScreen!');
-		}
-});
-// ////////////////////////////////////////////////////////////

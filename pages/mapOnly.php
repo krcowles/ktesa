@@ -40,8 +40,9 @@ require "autoComplHikes.php";
 ?>
 <p id="appMode" style="display:none;"><?=$appMode;?></p>
 
-<div id="mapview">
-    <div id="imphike" class="ui-widget">
+<div id="mapview" class="grid-container">
+    <div id="map" class="base-layer"></div>
+    <div id="imphike" class="ui-widget overlay-layer">
         <style type="text/css">
             ul.ui-widget {
                 width: 266px;
@@ -52,7 +53,6 @@ require "autoComplHikes.php";
         <input id="search" class="search" placeholder="Search for a Hike" />
         <span id="clear">X</span>
     </div>
-    <div id="map"></div>
 </div>
 
 
