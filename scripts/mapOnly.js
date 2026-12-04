@@ -44,10 +44,11 @@ var first_load = true;
 var panning = false;
 const clusterPixelPadding = { top: 50, right: 50, bottom: 50, left: 50 };
 var pendingClusterBounds = null;
+// global
+const navht = $('#nav').outerHeight(true);
 function setMapHeight() {
     const mapview = window.innerHeight;
     $('body').height(mapview);
-    const navht = $('#nav').outerHeight(true);
     const map_ht = mapview - navht + "px";
     $('#map').css('height', map_ht);
 }
@@ -299,9 +300,6 @@ function initMap() {
         disableAutoPan: true,
         maxWidth: 400
     });
-    infoWindow.addListener('close', () => {
-        console.trace('infowindow closed');
-    });
     google.maps.event.addListener(infoWindow, 'domready', function () {
         // Get the InfoWindow container element
         const iwOuter = document.querySelector('.gm-style-iw-c');
@@ -341,6 +339,10 @@ function initMap() {
             }
             srchmrkr.clicked = true;
             const showInfo = () => {
+                $('#imphike').css({
+                    top: '12px',
+                    left: '12px'
+                });
                 infoWindow.setContent(mrkr_data.iw_content);
                 infoWindow.setPosition(position);
                 infoWindow.setOptions({ pixelOffset: new google.maps.Size(0, -35) });
@@ -360,6 +362,10 @@ function initMap() {
         // INFO WINDOW CLOSE:
         infoWindow.addListener('closeclick', function () {
             srchmrkr.clicked = false;
+            $('#imphike').css({
+                top: '60px',
+                left: '40px'
+            });
         });
         return marker;
     });
@@ -393,6 +399,10 @@ function initMap() {
             }
             srchmrkr.clicked = true;
             const showInfo = () => {
+                $('#imphike').css({
+                    top: '12px',
+                    left: '12px'
+                });
                 infoWindow.setContent(mrkr_data.iw_content);
                 infoWindow.setPosition(position);
                 infoWindow.setOptions({ pixelOffset: new google.maps.Size(0, -35) });
@@ -409,6 +419,10 @@ function initMap() {
         marker.addEventListener("gmp-click", openMarker);
         // INFO WINDOW CLOSE:
         infoWindow.addListener('closeclick', function () {
+            $('#imphike').css({
+                top: '60px',
+                left: '40px'
+            });
             srchmrkr.clicked = false;
         });
         //const itemno = locaters.length -1;
