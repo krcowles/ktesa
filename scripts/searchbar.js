@@ -67,33 +67,20 @@ function popupHikeName(hikename) {
     }
     if (found) {
         $.when(infoSet).then(() => {
-            const mapdiv = $('#map').detach();
-            $('body').height(mapview);
-            $('#mapview').remove();
-            $('#nav').after(mapdiv);
-            const adjHt = mapview - window.navht;
-            $('#map').height(adjHt);
-            var infoMargin = infoHeight + 40; // white space at top
+            const adjHt = $('#map').height();
+            const infoMargin = infoHeight + 40; // white space at top
             if (infoMargin > adjHt / 2) {
                 const bounds = map.getBounds();
                 const north = bounds.getNorthEast().lat();
                 const east = bounds.getNorthEast().lng();
                 const south = bounds.getSouthWest().lat();
                 const west = bounds.getSouthWest().lng();
-                // define #px movement required:
-                const avail_lat = north - south; // total map lat displayed
-                const latDegPerPx = avail_lat / adjHt; // degrees per pixel
+                const latDegPerPx = (north - south) / adjHt;
                 const latAdj = (latDegPerPx * infoHeight) / 2;
-                const newNorth = north + latAdj;
-                const newSouth = south + latAdj;
-                panning = true;
-                const ne = new google.maps.LatLng(newNorth, east);
-                const sw = new google.maps.LatLng(newSouth, west);
-                var AdjBounds = new google.maps.LatLngBounds(sw, ne);
-                map.fitBounds(AdjBounds);
+                const ne = new google.maps.LatLng(north + latAdj, east);
+                const sw = new google.maps.LatLng(south + latAdj, west);
+                map.fitBounds(new google.maps.LatLngBounds(sw, ne));
             }
-            // infoSet is defined once in mapOnly.php, and once resolved 
-            // needs to be re-defined:
             infoSet = $.Deferred();
         });
     }
@@ -110,7 +97,7 @@ function infoWin(hike, loc) {
             if (locaters[k].clicked === false) {
                 zoom_level = map.getZoom();
                 // clicking will set (prototype) marker.clicked = true
-                google.maps.event.trigger(locaters[k].pin, 'click');
+                locaters[k].open?.();
             }
             else {
                 map.setCenter(loc);

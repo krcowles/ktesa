@@ -137,4 +137,9 @@ interface Marker_Data {
     iw_content: string;
     title: string;
 }
-
+interface MarkerId {
+    hikeid: string;
+    clicked?: boolean;
+    pin: google.maps.marker.AdvancedMarkerElement;
+    open?: () => void;
+}

@@ -57,7 +57,8 @@ if ($user_ip !== 'No ipaddr') {
 $isLocalOrUnknown = in_array($user_ip, ['127.0.0.1', '::1', 'No ipaddr'], true);
 if (!$isLocalOrUnknown) {
     try {
-        $reader = new Reader('../GeoLite2-City.mmdb');
+        $mmdb = $documentRoot . '/GeoLite2-City.mmdb';
+        $reader = new Reader($mmdb);
         $record = $reader->city($user_ip);
         $country_code = $record->country->isoCode;
         if ($country_code !== 'US') {

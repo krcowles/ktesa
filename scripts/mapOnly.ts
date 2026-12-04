@@ -48,12 +48,20 @@ const clusterPixelPadding = { top: 50, right: 50, bottom: 50, left: 50 };
 var pendingClusterBounds: google.maps.LatLngBounds | null = null;
 
 
-// set window
-const mapview = window.innerHeight;
-$('body').height(mapview);
-const navht = $('#nav').outerHeight(true) as number;
-const map_ht = mapview - navht + "px";
-$('#map').css('height', map_ht);
+function setMapHeight() {
+	const mapview = window.innerHeight;
+	$('body').height(mapview);
+	const navht = $('#nav').outerHeight(true) as number;
+	const map_ht = mapview - navht + "px";
+	$('#map').css('height', map_ht);
+}
+setMapHeight();
+window.addEventListener('orientationchange', function () {
+    setMapHeight();
+});
+$(window).on('resize', function () {
+    setMapHeight();
+});
 
 // Custom tick mark for map tracks
 var mapTick = {
@@ -198,8 +206,8 @@ function initMap() {
 	 * listeners, use the ordinal to refer to the list of comments at the
 	 * end of the file.
 	 */
-	map.addListener('idle', function() {
-		setIdleListener('');
+	google.maps.event.addListenerOnce(map, 'idle', function() {
+		first_load = false;
 	});
 	map.addListener('dragstart', function() {
 		panning = true;
@@ -210,7 +218,16 @@ function initMap() {
 	map.addListener('center_changed', function() {
 		if (panning) {  // when panning, simply wait for the dragend event
 			return;
+		} else {
+			if (window.newBounds) {
+				// if a center change only, initiate side table formation
+				setIdleListener('cc'); // Center Change
+				window.newBounds = false;
+			}
 		}
+	});
+	map.addListener('zoom_changed', function() {
+		setIdleListener('zm'); // 'zm' not actually used...
 	});
 
 	// New method to replace deprecated kml layer	
@@ -298,9 +315,8 @@ function initMap() {
 			//console.log('InfoWindow height:', infoHeight);
 		}
 	});
-
 	// ///////////////////////////   MARKER CREATION   ////////////////////////////
-	const nm_markers = nm_marker_data.map((mrkr_data: NM_Marker_Data) => { // create array of markers
+	const nm_markers = nm_marker_data.map((mrkr_data: NM_Marker_Data) => {
 		const position = mrkr_data.position as GPS_Coord;
 		const nm_title = mrkr_data.title;
 		// THE MARKER:
@@ -308,29 +324,45 @@ function initMap() {
 			position: position,
 			map: map,
 			content: build_content(hike_mrkr_icon, 1),
-			title: nm_title
+			title: nm_title,
+			gmpClickable: true
 		}) as CustomAdvancedMarker;
-		marker.hikes = 1;
-		// MARKER SEARCH
+		marker.hikes = 1
+		// MARKER SEARCH:
 		const srchmrkr: MarkerId = {
-			hikeid: mrkr_data.title, 
+			hikeid: nm_title, 
 			clicked: false,
 			pin: marker
 		};
 		locaters.push(srchmrkr);
-		const itemno = locaters.length -1;
 		// CLICK ON MARKER:
-		marker.addEventListener("gmp-click", () => {
+		const openMarker = (): void => {
 			zoom_level = map.getZoom() as number;
-			map.setCenter(mrkr_data.position);
-			map.setZoom(zoomThresh);
-			locaters[itemno].clicked = true;
-			infoWindow.setContent(mrkr_data.iw_content);
-			infoWindow.open(map, marker);
-		});
+			window.newBounds = zoom_level >= zoomThresh;
+			map.setCenter(position);
+			if (!window.newBounds) {
+				map.setZoom(zoomThresh);
+			}
+			srchmrkr.clicked = true;
+			const showInfo = (): void => {
+				infoWindow.setContent(mrkr_data.iw_content);
+				infoWindow.setPosition(position);
+				infoWindow.setOptions({ pixelOffset: new google.maps.Size(0, -35) });
+				infoWindow.open({ map });   // no anchor: clusterer redraws can't close it
+			};
+			if (window.newBounds && map.getCenter()?.equals(new google.maps.LatLng(mrkr_data.position))) {
+				showInfo();   // view won't change, so 'idle' may not fire
+			} else {
+				google.maps.event.addListenerOnce(map, 'idle', showInfo);
+			}
+		};
+		srchmrkr.open = openMarker;
+		//const itemno = locaters.length -1;
+		// CLICK ON MARKER:
+		marker.addEventListener("gmp-click", openMarker);
 		// INFO WINDOW CLOSE:
 		infoWindow.addListener('closeclick', function() {
-			locaters[itemno].clicked = false;
+			srchmrkr.clicked = false;
 		});
 		return marker;
 	});
@@ -349,25 +381,39 @@ function initMap() {
 		marker.hikes = hike_count;
 		// MARKER SEARCH:
 		const srchmrkr: MarkerId = {
-			hikeid: mrkr_data.title,
+			hikeid: cl_title,
 			clicked: false,
 			pin: marker
 		};
 		locaters.push(srchmrkr);
-		const itemno = locaters.length -1;
 		// CLICK ON MARKER:
-		marker.addEventListener("gmp-click", () => {
+		const openMarker = (): void => {
 			zoom_level = map.getZoom() as number;
+			window.newBounds = zoom_level >= zoomThresh;
 			map.setCenter(position);
-			map.setZoom(zoomThresh);
-			locaters[itemno].clicked = true;
-			infoWindow.setContent(mrkr_data.iw_content);
-			infoWindow.open(map, marker);
-		});
+			if (!window.newBounds) {
+				map.setZoom(zoomThresh);
+			}
+			srchmrkr.clicked = true;
+			const showInfo = (): void => {
+				infoWindow.setContent(mrkr_data.iw_content);
+				infoWindow.setPosition(position);
+				infoWindow.setOptions({ pixelOffset: new google.maps.Size(0, -35) });
+				infoWindow.open({ map });   // no anchor: clusterer redraws can't close it
+			};
+			if (window.newBounds && map.getCenter()?.equals(new google.maps.LatLng(mrkr_data.position))) {
+				showInfo();   // view won't change, so 'idle' may not fire
+			} else {
+				google.maps.event.addListenerOnce(map, 'idle', showInfo);
+			}
+		};
+		srchmrkr.open = openMarker;
+		marker.addEventListener("gmp-click", openMarker);
 		// INFO WINDOW CLOSE:
 		infoWindow.addListener('closeclick', function() {
-			locaters[itemno].clicked = false;
+			srchmrkr.clicked = false;
 		});
+		//const itemno = locaters.length -1;
 		return marker;
 	});
 	const markers = [...nm_markers, ...cl_markers];
@@ -406,9 +452,9 @@ function initMap() {
     });
 	function setIdleListener(event_type: string) {
 		if (first_load) {
-			first_load = false;
 			var init_idle = google.maps.event.addListener(map, 'idle', function () {
 				// first load always has zoom < zoomThresh
+				first_load = false;
 				google.maps.event.removeListener(init_idle);
 			});
 		} else {
@@ -455,36 +501,6 @@ function initMap() {
 						}
 						google.maps.event.removeListener(idle);
 					});
-					// Expand bounds to include drawn tracks for cluster clicks
-					if (pendingClusterBounds) {
-						const combined = new google.maps.LatLngBounds(
-							pendingClusterBounds.getSouthWest(),
-							pendingClusterBounds.getNorthEast()
-						);
-						let grew = false;
-						hnos.forEach(function(hno: number) {
-							const drawn = drawnTracks.find(t => t.hike === hno);
-							drawn?.track.getPath().forEach(function(pt) {
-								if (!combined.contains(pt)) {
-									grew = true;
-								}
-								combined.extend(pt);
-							});
-						});
-						pendingClusterBounds = null;
-						if (grew) {
-							map.fitBounds(combined, clusterPixelPadding);
-						}
-					}
-					if (event_type === 'de') {
-						panning = false;
-					} else {
-						if (applyHighlighting) {
-							restoreTracks();
-							highlightTracks();
-						}
-					}
-					google.maps.event.removeListener(idle);
 				} else {
 					pendingClusterBounds = null;
 					if (event_type === 'de') {

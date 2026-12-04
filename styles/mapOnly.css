@@ -202,6 +202,23 @@ html, body {
   display: none;
 }
 
+.grid-container {
+  display: grid;
+}
+
+.base-layer,
+.overlay-layer {
+  /* Places both divs into the exact same grid cell */
+  grid-area: 1/1;
+}
+
+.overlay-layer {
+  z-index: 1; /* Ensures it sits on top */
+  background-color: transparent;
+  color: white;
+  pointer-events: none;
+}
+
 #search {
   border-radius: 8px;
   border-width: 1px;
@@ -220,10 +237,13 @@ html, body {
 }
 
 #imphike {
-  position: absolute;
-  top: 120px;
+  position: relative;
+  top: 60px;
   left: 40px;
-  z-index: 200;
+  height: fit-content;
+  width: fit-content;
+  z-index: 10;
+  pointer-events: auto;
 }
 
 #map {
